@@ -134,8 +134,41 @@
     }
   }, true);
 
+  // Track if tab is visible/focused
+  let tabIsVisible = !document.hidden;
+  let tabWasRecentlyVisible = true;
+  let lastVisibleTime = Date.now();
+  
+  document.addEventListener('visibilitychange', () => {
+    tabIsVisible = !document.hidden;
+    if (tabIsVisible) {
+      lastVisibleTime = Date.now();
+      tabWasRecentlyVisible = true;
+    }
+  });
+  
+  window.addEventListener('focus', () => {
+    tabIsVisible = true;
+    lastVisibleTime = Date.now();
+    tabWasRecentlyVisible = true;
+  });
+  
+  window.addEventListener('blur', () => {
+    // Don't immediately mark as not visible - give 10 second grace period
+    setTimeout(() => {
+      if (document.hidden) {
+        tabWasRecentlyVisible = false;
+      }
+    }, 10000);
+  });
+
   // Function to check if playback was user-initiated
   function wasUserInitiated() {
+    // If tab is visible or was recently visible, assume user-initiated
+    if (tabIsVisible) return true;
+    if (Date.now() - lastVisibleTime < 10000) return true; // 10 second grace after leaving tab
+    
+    // Also check interaction time
     const timeSinceInteraction = Date.now() - lastUserInteraction;
     return timeSinceInteraction < INTERACTION_THRESHOLD;
   }
